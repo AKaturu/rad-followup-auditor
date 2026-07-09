@@ -56,7 +56,7 @@ def write_review_template(
     template["notes"] = ""
 
     destination.parent.mkdir(parents=True, exist_ok=True)
-    template.to_csv(destination, index=False, columns=REVIEW_COLUMNS)
+    template.to_csv(destination, index=False, columns=list(REVIEW_COLUMNS))
     return destination
 
 
