@@ -26,15 +26,17 @@ console = Console()
 
 @app.command()
 def demo(
-    output: Annotated[Path, typer.Option(help="Output directory.")] = Path(
-        "outputs/demo"
-    ),
+    output: Annotated[Path, typer.Option(help="Output directory.")] = Path("outputs/demo"),
     n: Annotated[int, typer.Option(help="Number of synthetic reports.")] = 100,
     seed: Annotated[int, typer.Option(help="Random seed.")] = 42,
     followup_rate: Annotated[
         float, typer.Option(help="Fraction of reports with follow-up.")
     ] = 0.55,
     pdf: Annotated[bool, typer.Option("--pdf/--no-pdf", help="Attempt PDF export.")] = True,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json/--no-json", help="Write machine-readable JSON outputs alongside CSV."),
+    ] = True,
 ) -> None:
     """Generate synthetic reports and run extraction."""
     output.mkdir(parents=True, exist_ok=True)
@@ -51,13 +53,14 @@ def demo(
     summary_path = output / "extraction_summary.csv"
     analysis.summary.to_csv(summary_path, index=False)
     console.print(f"[green]Wrote summary:[/green] {summary_path}")
-    for name, path in write_json_outputs(
-        analysis.extracted,
-        analysis.summary,
-        output,
-        stats=analysis.stats,
-    ).items():
-        console.print(f"[green]Wrote {name.replace('_', ' ')}:[/green] {path}")
+    if json_output:
+        for name, path in write_json_outputs(
+            analysis.extracted,
+            analysis.summary,
+            output,
+            stats=analysis.stats,
+        ).items():
+            console.print(f"[green]Wrote {name.replace('_', ' ')}:[/green] {path}")
 
     _print_summary_table(analysis.summary)
 
@@ -75,12 +78,8 @@ def demo(
 
 @app.command()
 def extract(
-    csv: Annotated[
-        Path, typer.Option("--csv", help="CSV of radiology reports to process.")
-    ],
-    output: Annotated[Path, typer.Option(help="Output directory.")] = Path(
-        "outputs/extract"
-    ),
+    csv: Annotated[Path, typer.Option("--csv", help="CSV of radiology reports to process.")],
+    output: Annotated[Path, typer.Option(help="Output directory.")] = Path("outputs/extract"),
     custom_patterns: Annotated[
         Path | None,
         typer.Option(help="JSON or text file with custom recommendation regexes."),
@@ -89,6 +88,10 @@ def extract(
         Path | None,
         typer.Option(help="JSON or text file with false-positive suppression regexes."),
     ] = None,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json/--no-json", help="Write machine-readable JSON outputs alongside CSV."),
+    ] = True,
 ) -> None:
     """Extract follow-up recommendations from a CSV of reports."""
     output.mkdir(parents=True, exist_ok=True)
@@ -103,8 +106,9 @@ def extract(
     summary_path = output / "extraction_summary.csv"
     summary.to_csv(summary_path, index=False)
     console.print(f"[green]Wrote summary:[/green] {summary_path}")
-    for name, path in write_json_outputs(extracted, summary, output).items():
-        console.print(f"[green]Wrote {name.replace('_', ' ')}:[/green] {path}")
+    if json_output:
+        for name, path in write_json_outputs(extracted, summary, output).items():
+            console.print(f"[green]Wrote {name.replace('_', ' ')}:[/green] {path}")
 
     _print_summary_table(summary)
 
@@ -115,12 +119,8 @@ def report_command(
         Path,
         typer.Option("--csv", help="CSV of radiology reports to analyze."),
     ],
-    output: Annotated[Path, typer.Option(help="Output directory.")] = Path(
-        "outputs/report"
-    ),
-    pdf: Annotated[
-        bool, typer.Option("--pdf/--no-pdf", help="Attempt PDF export.")
-    ] = True,
+    output: Annotated[Path, typer.Option(help="Output directory.")] = Path("outputs/report"),
+    pdf: Annotated[bool, typer.Option("--pdf/--no-pdf", help="Attempt PDF export.")] = True,
     custom_patterns: Annotated[
         Path | None,
         typer.Option(help="JSON or text file with custom recommendation regexes."),
@@ -129,6 +129,10 @@ def report_command(
         Path | None,
         typer.Option(help="JSON or text file with false-positive suppression regexes."),
     ] = None,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json/--no-json", help="Write machine-readable JSON outputs alongside CSV."),
+    ] = True,
 ) -> None:
     """Generate an HTML report and optional PDF."""
     output.mkdir(parents=True, exist_ok=True)
@@ -136,13 +140,14 @@ def report_command(
     analysis = run_analysis(csv, config=config)
     extracted_path = output / "extracted_results.csv"
     analysis.extracted.to_csv(extracted_path, index=False)
-    for name, path in write_json_outputs(
-        analysis.extracted,
-        analysis.summary,
-        output,
-        stats=analysis.stats,
-    ).items():
-        console.print(f"[green]Wrote {name.replace('_', ' ')}:[/green] {path}")
+    if json_output:
+        for name, path in write_json_outputs(
+            analysis.extracted,
+            analysis.summary,
+            output,
+            stats=analysis.stats,
+        ).items():
+            console.print(f"[green]Wrote {name.replace('_', ' ')}:[/green] {path}")
 
     artifacts = generate_report(
         analysis,

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AKaturu/rad-followup-auditor/blob/main/docs/schemas/custom-rules.schema.json",
+  "title": "rad-followup-auditor custom rule file",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": 1 },
+    "recommendation_patterns": { "$ref": "#/$defs/patternList" },
+    "recommendation_triggers": { "$ref": "#/$defs/patternList" },
+    "exclude_patterns": { "$ref": "#/$defs/patternList" },
+    "modality_aliases": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["alias", "canonical"],
+            "properties": {
+              "alias": { "type": "string", "minLength": 1 },
+              "canonical": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      ]
+    },
+    "finding_terms": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      ]
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "patternList": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "object",
+                "required": ["pattern"],
+                "properties": { "pattern": { "type": "string", "minLength": 1 } }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

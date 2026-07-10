@@ -43,8 +43,12 @@ def check_negation(
 
 
 _negation_lead = re.compile(
-    r"(?:no\s+(?:further|additional|specific|dedicated)\s+"
-    r"(?:imaging|evaluation|study|work[- ]?up|assessment)|"
+    r"(?:no\s+follow[- ]?up\s+(?:is\s+)?"
+    r"(?:needed|required|necessary|recommended|indicated|warranted)|"
+    r"no\s+(?:(?:follow[- ]?up|further|additional|specific|dedicated)\s+)?"
+    r"(?:imaging|evaluation|study|work[- ]?up|assessment|CT|MRI|ultrasound|US|X-ray|radiograph)"
+    r"(?:\s+follow[- ]?up)?\s+(?:is\s+)?"
+    r"(?:needed|required|necessary|recommended|indicated|warranted)|"
     r"no\s+(?:need|indication)\s+(?:for|of)\s+(?:further|additional|any)\s+"
     r"(?:imaging|follow[- ]?up|evaluation)|"
     r"not\s+(?:indicated|recommended|required|necessary|needed|warranted))",

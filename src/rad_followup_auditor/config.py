@@ -54,15 +54,25 @@ MODALITIES: dict[str, str] = {
     "ct": "CT",
     "cat scan": "CT",
     "computed tomography": "CT",
+    "low-dose ct": "CT",
+    "low dose ct": "CT",
+    "contrast-enhanced ct": "CT",
+    "contrast enhanced ct": "CT",
+    "dedicated ct": "CT",
     "mri": "MRI",
     "mr": "MRI",
     "magnetic resonance": "MRI",
+    "contrast-enhanced mri": "MRI",
+    "contrast enhanced mri": "MRI",
+    "dedicated mri": "MRI",
     "ultrasound": "Ultrasound",
     "us": "Ultrasound",
     "sonogram": "Ultrasound",
     "ultrasonography": "Ultrasound",
     "x-ray": "X-ray",
     "radiograph": "X-ray",
+    "chest radiograph": "X-ray",
+    "plain film": "X-ray",
     "cxr": "X-ray",
     "chest x-ray": "X-ray",
     "pet": "PET",
@@ -70,6 +80,7 @@ MODALITIES: dict[str, str] = {
     "pet-ct": "PET/CT",
     "mammography": "Mammography",
     "mammogram": "Mammography",
+    "diagnostic mammogram": "Mammography",
     "fluoroscopy": "Fluoroscopy",
     "nuclear medicine": "Nuclear Medicine",
     "bone scan": "Nuclear Medicine",
@@ -153,6 +164,17 @@ CONFIDENCE_LEVELS: list[str] = ["high", "medium", "low"]
 
 INTERVAL_UNITS: list[str] = ["days", "weeks", "months", "years"]
 
+# These suppress clinical-management language only when it is the matched
+# recommendation candidate. They must not suppress a separate imaging
+# recommendation elsewhere in the same report.
+DEFAULT_EXCLUDE_PATTERNS: tuple[str, ...] = (
+    r"\bclinical follow[- ]?up\b",
+    r"\bfollow[- ]?up\s+(?:with|by|at)\s+(?:the\s+)?(?:primary|referring|treating|"
+    r"oncology|clinical|medical)\b",
+    r"\bfollow[- ]?up\s+at\s+(?:the\s+)?discretion\s+of\b",
+    r"\b(?:clinical|medical)\s+management\b",
+)
+
 
 @dataclass(frozen=True)
 class ExtractionConfig:
@@ -166,6 +188,8 @@ class ExtractionConfig:
     medium_confidence_threshold: float = 0.5
     custom_recommendation_patterns: tuple[str, ...] = ()
     exclude_patterns: tuple[str, ...] = ()
+    custom_modality_aliases: tuple[tuple[str, str], ...] = ()
+    custom_finding_terms: tuple[str, ...] = ()
 
 
 DEFAULT_CONFIG: ExtractionConfig = ExtractionConfig()

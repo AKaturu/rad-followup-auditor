@@ -41,8 +41,19 @@ def test_run_validation_writes_metrics(tmp_path: Path) -> None:
 
     assert metrics["n_reports"] == 300
     assert metrics["recommendation_detection"]["recall"] >= 0.95
+    assert len(metrics["recommendation_detection"]["recall_ci_95"]) == 2
+    assert "95% CI" in (tmp_path / "validation_report.md").read_text(encoding="utf-8")
     assert (tmp_path / "metrics.json").exists()
     assert (tmp_path / "validation_results.csv").exists()
     assert (tmp_path / "metrics_by_category.csv").exists()
     assert (tmp_path / "recommendation_confusion_matrix.csv").exists()
     assert (tmp_path / "validation_report.md").exists()
+
+
+def test_wilson_interval_handles_boundaries() -> None:
+    module = _load_run_validation_module()
+
+    assert module._wilson_interval(0, 0) == [None, None]
+    lower, upper = module._wilson_interval(10, 10)
+    assert lower is not None and upper is not None
+    assert 0.0 <= lower <= upper <= 1.0

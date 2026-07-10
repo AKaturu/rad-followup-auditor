@@ -25,6 +25,7 @@ from ..config import (
     COL_STUDY_DATE,
     COL_URGENCY,
     DEFAULT_CONFIG,
+    DEFAULT_EXCLUDE_PATTERNS,
     MODALITIES,
     OUTPUT_COLUMNS,
     ExtractionConfig,
@@ -81,15 +82,32 @@ class ExtractionResult:
 class ExtractionEngine:
     def __init__(self, config: ExtractionConfig | None = None):
         self.config = config or DEFAULT_CONFIG
+        self._modalities = self._build_modalities()
         self._compiled_modalities = self._build_modality_regex()
+        self._finding_term_pattern = self._build_finding_term_regex()
         self._recommendation_patterns = self._build_recommendation_patterns()
         self._exclude_patterns = self._build_exclude_patterns()
 
-    def _build_modality_regex(self) -> re.Pattern:
-        terms = sorted(MODALITIES.keys(), key=len, reverse=True)
+    def _build_modalities(self) -> dict[str, str]:
+        modalities = dict(MODALITIES)
+        modalities.update(
+            {alias.lower(): canonical for alias, canonical in self.config.custom_modality_aliases}
+        )
+        return modalities
+
+    def _build_modality_regex(self) -> re.Pattern[str]:
+        terms = sorted(self._modalities, key=len, reverse=True)
         return re.compile(
             r"\b(?:" + "|".join(re.escape(t) for t in terms) + r")\b",
             re.IGNORECASE,
+        )
+
+    def _build_finding_term_regex(self) -> re.Pattern[str] | None:
+        if not self.config.custom_finding_terms:
+            return None
+        terms = sorted(self.config.custom_finding_terms, key=len, reverse=True)
+        return re.compile(
+            r"\b(?:" + "|".join(re.escape(term) for term in terms) + r")\b", re.IGNORECASE
         )
 
     def _build_recommendation_patterns(self) -> list[dict[str, Any]]:
@@ -105,31 +123,49 @@ class ExtractionEngine:
         return patterns
 
     def _build_exclude_patterns(self) -> list[dict[str, Any]]:
-        return [
+        defaults = [
+            {
+                "label": f"default_exclude_{i}",
+                "pattern": re.compile(pattern, re.IGNORECASE),
+            }
+            for i, pattern in enumerate(DEFAULT_EXCLUDE_PATTERNS, start=1)
+        ]
+        custom = [
             {
                 "label": f"custom_exclude_{i}",
                 "pattern": re.compile(pattern, re.IGNORECASE),
             }
             for i, pattern in enumerate(self.config.exclude_patterns, start=1)
         ]
+        return [*defaults, *custom]
 
     def _extract_modality(self, text: str) -> str | None:
         match = self._compiled_modalities.search(text)
         if match:
             raw = match.group(0).lower()
-            return MODALITIES.get(raw, raw)
+            return self._modalities.get(raw, raw)
         return extract_modality(text)
 
     def _extract_finding_context(self, text: str, match_start: int) -> str:
         before = text[max(0, match_start - self.config.window_chars_before) : match_start]
-        sentences = re.split(r"[.!?\n]+", before)
-        finding = sentences[-1].strip() if sentences else ""
-        finding = re.sub(
-            r".*\b(?:exam findings|findings|impression|conclusion)\s*:\s*",
-            "",
-            finding,
-            flags=re.IGNORECASE,
-        )
+        sentences = [
+            sentence.strip() for sentence in re.split(r"[.!?\n]+", before) if sentence.strip()
+        ]
+        finding = ""
+        for sentence in reversed(sentences):
+            candidate = re.sub(
+                r".*\b(?:exam findings|findings|impression|conclusion)\s*:\s*",
+                "",
+                sentence,
+                flags=re.IGNORECASE,
+            )
+            clinical_only = classify_recommendation_type(candidate) == "clinical_correlation" or (
+                re.search(r"\bfollow[- ]?up\b", candidate, re.IGNORECASE) is not None
+                and self._extract_modality(candidate) is None
+            )
+            if candidate and not clinical_only:
+                finding = candidate
+                break
         finding = re.split(
             r";|\brecommend(?:ed|ing)?\b|\badvise[sd]?\b|\bsuggest(?:ed|s)?\b|"
             r"\bconsider\b|\burgent(?:ly)?\b",
@@ -137,6 +173,10 @@ class ExtractionEngine:
             maxsplit=1,
             flags=re.IGNORECASE,
         )[0]
+        if finding and self._finding_term_pattern is not None:
+            term_match = self._finding_term_pattern.search(finding)
+            if term_match:
+                finding = finding[term_match.start() :]
         return normalize_finding(finding) if finding else ""
 
     def extract_report(self, text: str, report_id: str = "") -> ExtractionResult:
@@ -150,32 +190,24 @@ class ExtractionEngine:
             result.negation_context = "empty_report"
             return result
 
-        excluded = self._find_exclusion(text)
-        if excluded is not None:
-            result.has_explicit_recommendation = False
-            result.review_required = False
-            result.confidence = "high"
-            result.negation_context = f"excluded_by_{excluded}"
-            return result
-
-        rec_type = classify_recommendation_type(text)
-
-        if rec_type == "negative":
-            neg_result = self._find_negation(text)
-            result.is_negated = True
-            result.negation_context = neg_result.matched_text
-            result.has_explicit_recommendation = False
-            result.confidence = "high"
-            return result
-
-        best_rec_text = None
+        best_rec_text: str | None = None
         best_rec_start = -1
         best_score = 0.0
+        excluded_labels: list[str] = []
 
         for pat_def in self._recommendation_patterns:
             for match in pat_def["pattern"].finditer(text):
                 matched = match.group()
                 start = match.start()
+                excluded = self._find_exclusion(
+                    text,
+                    start,
+                    match.end(),
+                    recommendation_label=str(pat_def["label"]),
+                )
+                if excluded is not None:
+                    excluded_labels.append(excluded)
+                    continue
                 score = pat_def["weight"]
                 if score > best_score:
                     best_score = score
@@ -183,7 +215,18 @@ class ExtractionEngine:
                     best_rec_start = start
 
         if best_rec_text is None:
-            if rec_type == "clinical_correlation":
+            if excluded_labels:
+                result.has_explicit_recommendation = False
+                result.review_required = False
+                result.confidence = "high"
+                result.negation_context = f"excluded_by_{excluded_labels[0]}"
+            elif classify_recommendation_type(text) == "negative":
+                neg_result = self._find_negation(text)
+                result.is_negated = True
+                result.negation_context = neg_result.matched_text
+                result.has_explicit_recommendation = False
+                result.confidence = "high"
+            elif classify_recommendation_type(text) == "clinical_correlation":
                 result.has_explicit_recommendation = False
                 result.review_required = True
                 result.confidence = "medium"
@@ -200,12 +243,31 @@ class ExtractionEngine:
         window_start = max(0, best_rec_start - self.config.window_chars_before)
         window_end = min(len(text), rec_end + self.config.window_chars_after)
         rec_window = text[window_start:window_end]
+        rec_type = classify_recommendation_type(
+            self._sentence_window(text, best_rec_start, rec_end)
+        )
+
+        if rec_type == "negative":
+            neg_result = check_negation(text, best_rec_start, self.config.negation_radius_chars)
+            result.is_negated = True
+            result.negation_context = neg_result.matched_text
+            result.has_explicit_recommendation = False
+            result.confidence = "high"
+            return result
+
+        recommended_modality = self._extract_modality(rec_window)
+        if rec_type == "clinical_correlation" and recommended_modality is None:
+            result.has_explicit_recommendation = False
+            result.review_required = True
+            result.confidence = "medium"
+            result.negation_context = "clinical_correlation_only"
+            return result
 
         result.recommendation_text = best_rec_text
 
         result.finding = self._extract_finding_context(text, best_rec_start)
 
-        result.recommended_modality = self._extract_modality(rec_window)
+        result.recommended_modality = recommended_modality
 
         interval_val, interval_unit = extract_interval(rec_window)
         if (
@@ -222,16 +284,16 @@ class ExtractionEngine:
                 result.urgency = upat["level"]
                 break
 
-        neg_result = check_negation(
-            text, best_rec_start, self.config.negation_radius_chars
-        )
+        neg_result = check_negation(text, best_rec_start, self.config.negation_radius_chars)
         result.is_negated = neg_result.is_negated
         result.negation_context = neg_result.matched_text
 
         if rec_type == "clinical_correlation":
             result.confidence = "medium"
             result.review_required = True
-        elif result.is_negated or (result.recommended_modality and result.interval_value is not None):
+        elif result.is_negated or (
+            result.recommended_modality and result.interval_value is not None
+        ):
             result.confidence = "high"
         elif result.recommended_modality:
             result.confidence = "medium"
@@ -239,9 +301,8 @@ class ExtractionEngine:
             result.confidence = "low"
 
         if rec_type != "clinical_correlation":
-            result.review_required = (
-                result.confidence == "low"
-                or (result.is_negated and result.interval_value is not None)
+            result.review_required = result.confidence == "low" or (
+                result.is_negated and result.interval_value is not None
             )
 
         return result
@@ -251,11 +312,59 @@ class ExtractionEngine:
 
         return cn(text, -1, self.config.negation_radius_chars)
 
-    def _find_exclusion(self, text: str) -> str | None:
+    def _find_exclusion(
+        self,
+        text: str,
+        start: int,
+        end: int,
+        *,
+        recommendation_label: str,
+    ) -> str | None:
         for pattern in self._exclude_patterns:
-            if pattern["pattern"].search(text):
-                return str(pattern["label"])
+            for match in pattern["pattern"].finditer(text):
+                overlaps = start < match.end() and match.start() < end
+                same_sentence = self._same_sentence(text, start, end, match.start(), match.end())
+                candidate_sentence = self._sentence_window(text, start, end)
+                clinical_only_candidate = same_sentence and (
+                    recommendation_label == "followup_imaging"
+                    or self._extract_modality(candidate_sentence) is None
+                )
+                if overlaps or clinical_only_candidate:
+                    return str(pattern["label"])
         return None
+
+    @staticmethod
+    def _same_sentence(
+        text: str,
+        first_start: int,
+        first_end: int,
+        second_start: int,
+        second_end: int,
+    ) -> bool:
+        between_start = min(first_start, second_start)
+        between_end = max(first_end, second_end)
+        return re.search(r"[.!?\n]", text[between_start:between_end]) is None
+
+    @staticmethod
+    def _sentence_window(text: str, start: int, end: int) -> str:
+        boundary_before = max(
+            text.rfind(".", 0, start),
+            text.rfind("!", 0, start),
+            text.rfind("?", 0, start),
+            text.rfind("\n", 0, start),
+        )
+        boundary_after = min(
+            position
+            for position in (
+                text.find(".", end),
+                text.find("!", end),
+                text.find("?", end),
+                text.find("\n", end),
+                len(text),
+            )
+            if position >= 0
+        )
+        return text[boundary_before + 1 : boundary_after]
 
     def extract_dataframe(
         self, df: pd.DataFrame, text_column: str = COL_REPORT_TEXT

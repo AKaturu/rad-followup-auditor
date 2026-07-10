@@ -9,7 +9,8 @@ RECOMMENDATION_PATTERNS: list[dict] = [
             r"(?:recommend|recommended|recommending|advise|advised|advises|"
             r"suggest|suggested|suggests|should undergo|should have|"
             r"should be performed|should be obtained|should get|"
-            r"indicated|may benefit from|warrants|warrant|"
+            r"please obtain|obtain|perform|repeat|re[- ]?evaluate|reassess|"
+            r"return for|indicated|may benefit from|warrants|warrant|"
             r"referral|referred|refer)",
             re.IGNORECASE,
         ),
@@ -21,7 +22,10 @@ RECOMMENDATION_PATTERNS: list[dict] = [
             r"(?:follow[- ]?up|f/u|f\.u\.|surveillance|monitoring|"
             r"re[- ]?imaging|repeat imaging|additional imaging|"
             r"further evaluation|further imaging|"
-            r"subsequent imaging|subsequent evaluation)",
+            r"subsequent imaging|subsequent evaluation|"
+            r"short[- ]?interval(?:\s+(?:imaging|follow[- ]?up))?|"
+            r"interval follow[- ]?up|continued surveillance|"
+            r"imaging surveillance)",
             re.IGNORECASE,
         ),
         "weight": 0.9,
@@ -39,12 +43,14 @@ RECOMMENDATION_PATTERNS: list[dict] = [
     {
         "label": "modality_hint",
         "pattern": re.compile(
-            r"(?:CT|MRI|MR|ultrasound|US|sonogram|mammogram|"
+            r"(?:CT|MRI|MR|ultrasound|US|sonogram|mammogram|diagnostic mammogram|"
             r"PET|PET/CT|X-ray|CXR|radiograph|"
             r"biopsy|MRCP|MRA|CTA|EEG|EKG|ECG|"
             r"angiogram|angiography|colonography|"
             r"nuclear medicine|bone scan|DEXA|DXA|"
-            r"fluoroscopy|(?:CT|MR|ultrasound|sonographic)[-\s]?guided)",
+            r"fluoroscopy|low[-\s]?dose CT|contrast[-\s]?enhanced (?:CT|MRI)|"
+            r"dedicated (?:CT|MRI)|chest radiograph|plain film|"
+            r"(?:CT|MR|ultrasound|sonographic)[-\s]?guided)",
             re.IGNORECASE,
         ),
         "weight": 0.7,
@@ -54,6 +60,7 @@ RECOMMENDATION_PATTERNS: list[dict] = [
         "pattern": re.compile(
             r"(?:to exclude|to evaluate|to assess|to characterize|to rule out|"
             r"to confirm|to follow|to monitor|to check|to reassess|"
+            r"to document stability|to establish stability|for surveillance|"
             r"correlate with|correlation with|compared to|comparison with)",
             re.IGNORECASE,
         ),
@@ -65,9 +72,12 @@ NEGATION_PATTERNS: list[dict] = [
     {
         "label": "direct_negation",
         "pattern": re.compile(
-            r"(?:no\s+(?:follow[- ]?up|further|additional|specific|dedicated)\s+"
-            r"(?:imaging|evaluation|study|CT|MRI|ultrasound|US|X-ray|radiograph|"
-            r"needed|required|necessary|recommended)|"
+            r"(?:no\s+follow[- ]?up\s+(?:is\s+)?"
+            r"(?:needed|required|necessary|recommended|indicated|warranted)|"
+            r"no\s+(?:(?:follow[- ]?up|further|additional|specific|dedicated)\s+)?"
+            r"(?:imaging|evaluation|study|CT|MRI|ultrasound|US|X-ray|radiograph)"
+            r"(?:\s+follow[- ]?up)?\s+(?:is\s+)?"
+            r"(?:needed|required|necessary|recommended|indicated|warranted)|"
             r"no\s+(?:further|additional)\s+(?:imaging|studies|evaluation|"
             r"workup|work[- ]?up|assessment)|"
             r"not\s+(?:indicated|recommended|required|necessary|needed|warranted|"
