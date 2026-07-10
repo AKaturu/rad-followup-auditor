@@ -7,7 +7,9 @@
 
 **Extract, structure, and audit incidental finding follow-up recommendations from radiology reports.**
 
-![rad-followup-auditor demo](docs/assets/demo.gif)
+[![rad-followup-auditor demo](docs/assets/demo.gif)](https://cdn.jsdelivr.net/gh/AKaturu/rad-followup-auditor@main/docs/assets/demo.mp4)
+
+[Play the full demo video](https://cdn.jsdelivr.net/gh/AKaturu/rad-followup-auditor@main/docs/assets/demo.mp4)
 
 Incidental findings often include free-text recommendations such as "CT chest in 6 months" or "MRI abdomen recommended." Those recommendations can be hard to monitor across a large report corpus. This project turns report text into reviewable CSV outputs so teams can audit follow-up language, find ambiguous recommendations, and prioritize manual review.
 
