@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AKaturu/rad-followup-auditor/blob/main/docs/schemas/extracted-results.schema.json",
+  "title": "rad-followup-auditor extracted_results.json",
+  "description": "Stable JSON-record contract emitted by the extract, report, and demo commands.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "report_id",
+      "report_text",
+      "has_explicit_recommendation",
+      "confidence",
+      "is_negated",
+      "review_required"
+    ],
+    "properties": {
+      "report_id": { "type": "string" },
+      "report_text": { "type": "string" },
+      "finding": { "type": ["string", "null"] },
+      "recommended_modality": { "type": ["string", "null"] },
+      "interval_value": { "type": ["number", "null"] },
+      "interval_unit": { "type": ["string", "null"], "enum": ["days", "weeks", "months", "years", null] },
+      "urgency": { "type": ["string", "null"], "enum": ["routine", "urgent", "STAT", null] },
+      "anatomic_region": { "type": ["string", "null"] },
+      "has_explicit_recommendation": { "type": "boolean" },
+      "recommendation_text": { "type": ["string", "null"] },
+      "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+      "is_negated": { "type": "boolean" },
+      "review_required": { "type": "boolean" },
+      "negation_context": { "type": ["string", "null"] }
+    },
+    "additionalProperties": true
+  }
+}

@@ -17,9 +17,9 @@ Incidental findings often include free-text recommendations such as "CT chest in
 
 | Evidence | Status |
 |---|---|
-| Unit and integration tests | Complete (58 tests) |
+| Unit and integration tests | Complete (automated suite) |
 | Synthetic end-to-end evaluation | Complete |
-| Synthetic validation benchmark | Complete (300 reports; recommendation F1 0.966) |
+| Synthetic validation benchmark | Complete (300 reports; recommendation F1 0.998) |
 | Public-data evaluation | Not completed |
 | Independent expert review | Not completed |
 | Institutional validation | Not completed |
@@ -34,7 +34,7 @@ This software is a research prototype and is not intended for independent clinic
 - Detects negated recommendations ("No follow-up needed")
 - Assigns confidence levels and flags cases needing manual review
 - Generates CSV/JSON summaries and HTML reports with optional PDF export
-- Supports local custom recommendation regexes and false-positive exclude lists
+- Supports versioned local custom recommendation regexes, modality aliases, finding terms, and false-positive exclude lists
 - Streamlit dashboard for interactive review with CSV/JSON downloads
 
 ## Quick Start
@@ -50,11 +50,13 @@ Custom local rules can be supplied to CLI extraction:
 ```bash
 rad-followup-auditor extract --csv reports.csv --output outputs/extract \
   --custom-patterns local_rules.json \
-  --exclude-patterns false_positive_excludes.txt
+  --exclude-patterns false_positive_excludes.txt \
+  --json
 ```
 
-`local_rules.json` may contain `recommendation_patterns` and `exclude_patterns`.
-Plain text exclude files are also supported with one regex per line.
+`local_rules.json` may contain `recommendation_patterns`, `exclude_patterns`, `modality_aliases`, and `finding_terms`.
+Plain text exclude files are also supported with one regex per line. CSV output is always written; use `--no-json` to disable JSON sidecars.
+See [docs/CUSTOM_RULES.md](docs/CUSTOM_RULES.md) for the versioned schema and local-only safety guidance.
 
 For reviewer-adjudicated validation, create reviewer templates and compute agreement:
 
@@ -85,6 +87,8 @@ R002,"FINDINGS: Normal examination. IMPRESSION: No further imaging recommended."
 | `review_required` | Boolean flag for manual review. |
 | `is_negated` | Recommendation was negated or explicitly unnecessary. |
 
+The machine-readable JSON record contract is [docs/schemas/extracted-results.schema.json](docs/schemas/extracted-results.schema.json).
+
 ## Validation Benchmark
 
 The repository includes a deterministic 300-report synthetic benchmark corpus at `tests/data/validation_reports.csv` and a validation runner:
@@ -99,11 +103,11 @@ Current synthetic benchmark results:
 | Metric | Value |
 |---|---:|
 | Reports | 300 |
-| Recommendation sensitivity | 1.000 |
-| Recommendation precision | 0.934 |
-| Recommendation F1 | 0.966 |
-| Macro field accuracy | 0.773 |
-| Exact all-field match | 0.223 |
+| Recommendation sensitivity | 1.000 (95% CI 0.984-1.000) |
+| Recommendation precision | 0.996 (95% CI 0.977-0.999) |
+| Recommendation F1 | 0.998 |
+| Macro field accuracy | 0.808 |
+| Exact all-field match | 0.250 |
 
 See [docs/validation/validation_report.md](docs/validation/validation_report.md) for field-level metrics, category summaries, limitations, and next validation steps. These results are useful for regression testing and method transparency, but they are not clinical performance claims.
 
@@ -137,6 +141,8 @@ See [docs/release.md](docs/release.md) for release steps.
 | Release steps | [docs/release.md](docs/release.md) |
 | Demo media generation | [docs/demo-media.md](docs/demo-media.md) |
 | Human review and agreement | [docs/HUMAN_REVIEW.md](docs/HUMAN_REVIEW.md) |
+| Custom local rule schema | [docs/CUSTOM_RULES.md](docs/CUSTOM_RULES.md) |
+| JSON output schema | [docs/schemas/extracted-results.schema.json](docs/schemas/extracted-results.schema.json) |
 | Validation benchmark | [docs/validation/validation_report.md](docs/validation/validation_report.md) |
 | Contribution guide | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Security reporting | [SECURITY.md](SECURITY.md) |

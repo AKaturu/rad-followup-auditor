@@ -21,6 +21,9 @@ REVIEW_COLUMNS: tuple[str, ...] = (
     "urgency",
     "interval_present",
     "notes",
+    "adjudication_status",
+    "adjudicated_by",
+    "adjudication_notes",
 )
 DEFAULT_LABEL_COLUMNS: tuple[str, ...] = ("has_followup", "urgency", "interval_present")
 
@@ -48,12 +51,17 @@ def write_review_template(
         if COL_HAS_EXPLICIT_RECOMMENDATION in frame.columns
         else ""
     )
-    template["predicted_urgency"] = frame[COL_URGENCY].astype(str) if COL_URGENCY in frame.columns else ""
+    template["predicted_urgency"] = (
+        frame[COL_URGENCY].astype(str) if COL_URGENCY in frame.columns else ""
+    )
     template["reviewer_id"] = reviewer_id
     template["has_followup"] = ""
     template["urgency"] = ""
     template["interval_present"] = ""
     template["notes"] = ""
+    template["adjudication_status"] = "pending"
+    template["adjudicated_by"] = ""
+    template["adjudication_notes"] = ""
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     template.to_csv(destination, index=False, columns=list(REVIEW_COLUMNS))

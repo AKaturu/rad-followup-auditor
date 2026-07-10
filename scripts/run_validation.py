@@ -88,12 +88,33 @@ def render_markdown_report(
             "does not replace a human-adjudicated clinical validation study."
         ),
         "",
+        "The corpus is checked in at `tests/data/validation_reports.csv`. It includes "
+        "single, multiple, negated, vague, urgent, unconventional, and clinical-only "
+        "follow-up scenarios. A separate 28-case synthetic phrase-coverage suite protects "
+        "expanded wording behavior without making clinical-performance claims.",
+        "",
+        "## Reproduce",
+        "",
+        "```bash",
+        "python scripts/build_validation_corpus.py",
+        "python scripts/run_validation.py tests/data/validation_reports.csv outputs/validation",
+        "```",
+        "",
         "## Overall Metrics",
         "",
         f"- Reports: {metrics['n_reports']}",
         f"- Exact all-field match: {metrics['exact_all_fields_rate']:.3f}",
-        f"- Recommendation sensitivity: {metrics['recommendation_detection']['recall']:.3f}",
-        f"- Recommendation precision: {metrics['recommendation_detection']['precision']:.3f}",
+        f"- Macro field accuracy: {metrics['macro_field_accuracy']:.3f}",
+        (
+            "- Recommendation sensitivity: "
+            f"{metrics['recommendation_detection']['recall']:.3f} "
+            f"(95% CI {_format_ci(metrics['recommendation_detection']['recall_ci_95'])})"
+        ),
+        (
+            "- Recommendation precision: "
+            f"{metrics['recommendation_detection']['precision']:.3f} "
+            f"(95% CI {_format_ci(metrics['recommendation_detection']['precision_ci_95'])})"
+        ),
         f"- Recommendation F1: {metrics['recommendation_detection']['f1']:.3f}",
         "",
         "## Field Metrics",
@@ -123,12 +144,19 @@ def render_markdown_report(
     lines.extend(
         [
             "",
+            "## Interpretation",
+            "",
+            "Recommendation detection is measured on a synthetic corpus and should be treated as "
+            "regression evidence only. Finding-context, urgency, anatomic-region, and review-required "
+            "fields remain intentionally conservative and require human review when ambiguous.",
+            "",
             "## Limitations",
             "",
             "- The checked-in corpus is synthetic and cannot support clinical performance claims.",
             "- The current engine extracts one primary recommendation per report.",
             "- Finding matching is strict string matching against a normalized context phrase.",
             "- External validation should use de-identified reports with independent human review.",
+            "- Confidence intervals quantify synthetic-corpus uncertainty; they do not generalize to clinical practice.",
             "",
         ]
     )
@@ -214,13 +242,18 @@ def _binary_metrics(gold: Iterable[bool], pred: Iterable[bool]) -> dict[str, Any
     precision = _safe_div(tp, tp + fp)
     recall = _safe_div(tp, tp + fn)
     f1 = _safe_div(2 * precision * recall, precision + recall)
+    accuracy = _safe_div(tp + tn, len(gold_list))
     return {
         "true_positive": int(tp),
         "false_positive": int(fp),
         "false_negative": int(fn),
         "true_negative": int(tn),
         "precision": precision,
+        "precision_ci_95": _wilson_interval(tp, tp + fp),
         "recall": recall,
+        "recall_ci_95": _wilson_interval(tp, tp + fn),
+        "accuracy": accuracy,
+        "accuracy_ci_95": _wilson_interval(tp + tn, len(gold_list)),
         "f1": f1,
     }
 
@@ -272,6 +305,24 @@ def _to_bool(value: Any) -> bool:
 
 def _safe_div(numerator: float, denominator: float) -> float:
     return float(numerator / denominator) if denominator else 0.0
+
+
+def _wilson_interval(successes: int, total: int, z: float = 1.96) -> list[float | None]:
+    """Return a two-sided Wilson score interval for a binomial proportion."""
+    if total == 0:
+        return [None, None]
+    proportion = successes / total
+    denominator = 1 + z**2 / total
+    center = (proportion + z**2 / (2 * total)) / denominator
+    margin = z * ((proportion * (1 - proportion) + z**2 / (4 * total)) / total) ** 0.5 / denominator
+    return [max(0.0, center - margin), min(1.0, center + margin)]
+
+
+def _format_ci(interval: list[float | None]) -> str:
+    lower, upper = interval
+    if lower is None or upper is None:
+        return "not estimable"
+    return f"{lower:.3f}-{upper:.3f}"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -92,10 +92,7 @@ class TestExtractionEngine:
         assert result.interval_unit == "weeks"
 
     def test_annual_interval(self, engine: ExtractionEngine) -> None:
-        text = (
-            "FINDINGS: 5 mm lung nodule. "
-            "IMPRESSION: Recommend follow-up CT annually."
-        )
+        text = "FINDINGS: 5 mm lung nodule. IMPRESSION: Recommend follow-up CT annually."
         result = engine.extract_report(text, report_id="R005")
         assert result.has_explicit_recommendation
         assert result.interval_value == 1.0
@@ -110,30 +107,24 @@ class TestExtractionEngine:
         assert not result.has_explicit_recommendation
 
     def test_clinical_correlation(self, engine: ExtractionEngine) -> None:
-        text = (
-            "FINDINGS: 1 cm adrenal nodule. "
-            "IMPRESSION: Clinical correlation recommended."
-        )
+        text = "FINDINGS: 1 cm adrenal nodule. IMPRESSION: Clinical correlation recommended."
         result = engine.extract_report(text, report_id="R007")
         assert result.confidence in ("medium", "low")
         assert result.review_required
 
     def test_biopsy_recommendation(self, engine: ExtractionEngine) -> None:
         text = (
-            "FINDINGS: 2 cm spiculated breast mass. "
-            "IMPRESSION: Recommend ultrasound-guided biopsy."
+            "FINDINGS: 2 cm spiculated breast mass. IMPRESSION: Recommend ultrasound-guided biopsy."
         )
         result = engine.extract_report(text, report_id="R008")
         assert result.has_explicit_recommendation
-        assert result.recommended_modality == "Ultrasound" or "biopsy" in (
-            result.recommended_modality or ""
-        ).lower()
+        assert (
+            result.recommended_modality == "Ultrasound"
+            or "biopsy" in (result.recommended_modality or "").lower()
+        )
 
     def test_urgent_recommendation(self, engine: ExtractionEngine) -> None:
-        text = (
-            "FINDINGS: Large right pleural effusion. "
-            "IMPRESSION: Urgent CT chest recommended."
-        )
+        text = "FINDINGS: Large right pleural effusion. IMPRESSION: Urgent CT chest recommended."
         result = engine.extract_report(text, report_id="R009")
         assert result.urgency == "urgent"
 
@@ -159,8 +150,7 @@ class TestExtractionEngine:
             ExtractionConfig(custom_recommendation_patterns=(r"next chest CT is due",))
         )
         text = (
-            "FINDINGS: Small pulmonary nodule. "
-            "IMPRESSION: Next chest CT is due for surveillance."
+            "FINDINGS: Small pulmonary nodule. IMPRESSION: Next chest CT is due for surveillance."
         )
         result = engine.extract_report(text, report_id="R-CUSTOM")
         assert result.has_explicit_recommendation
@@ -169,11 +159,11 @@ class TestExtractionEngine:
 
     def test_exclude_pattern_suppresses_false_positive(self) -> None:
         engine = ExtractionEngine(
-            ExtractionConfig(exclude_patterns=(r"follow-up at the discretion of oncology",))
+            ExtractionConfig(exclude_patterns=(r"follow-up during chemotherapy planning",))
         )
         text = (
             "FINDINGS: Stable postoperative change. "
-            "IMPRESSION: Follow-up at the discretion of oncology."
+            "IMPRESSION: Follow-up during chemotherapy planning."
         )
         result = engine.extract_report(text, report_id="R-EXCLUDE")
         assert not result.has_explicit_recommendation
@@ -181,15 +171,51 @@ class TestExtractionEngine:
         assert result.negation_context is not None
         assert result.negation_context.startswith("excluded_by_custom_exclude")
 
+    def test_default_clinical_exclude_preserves_separate_imaging_recommendation(self) -> None:
+        engine = ExtractionEngine()
+        clinical_only = engine.extract_report(
+            "FINDINGS: Stable postoperative change. "
+            "IMPRESSION: Clinical follow-up with oncology is advised.",
+            report_id="R-CLINICAL",
+        )
+        mixed = engine.extract_report(
+            "FINDINGS: Pulmonary nodule. "
+            "IMPRESSION: Clinical follow-up with oncology is advised. "
+            "Recommend CT chest in 6 months.",
+            report_id="R-MIXED",
+        )
+
+        assert not clinical_only.has_explicit_recommendation
+        assert not clinical_only.review_required
+        assert mixed.has_explicit_recommendation
+        assert mixed.recommended_modality == "CT"
+        assert mixed.interval_value == 6.0
+        assert mixed.finding == "pulmonary nodule"
+
+    def test_custom_modality_alias_and_finding_term(self) -> None:
+        engine = ExtractionEngine(
+            ExtractionConfig(
+                custom_modality_aliases=(("LDCT", "CT"),),
+                custom_finding_terms=("colloid cyst",),
+            )
+        )
+        result = engine.extract_report(
+            "FINDINGS: There is a colloid cyst at the foramen of Monro. "
+            "IMPRESSION: Recommend LDCT head in 6 months.",
+            report_id="R-LOCAL-TERMS",
+        )
+
+        assert result.has_explicit_recommendation
+        assert result.recommended_modality == "CT"
+        assert result.finding == "colloid cyst at the foramen of monro"
+
 
 class TestExtractAll:
     def test_extract_all_function(self) -> None:
         df = pd.DataFrame(
             {
                 "report_id": ["R1"],
-                "report_text": [
-                    "6 mm lung nodule. Recommend CT chest in 12 months."
-                ],
+                "report_text": ["6 mm lung nodule. Recommend CT chest in 12 months."],
             }
         )
         result = extract_all(df)
