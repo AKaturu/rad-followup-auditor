@@ -50,7 +50,10 @@ class TestClassifyRecommendationType:
         assert classify_recommendation_type(text) == "negative"
 
     def test_clinical_correlation(self) -> None:
-        assert classify_recommendation_type("Clinical correlation is advised") == "clinical_correlation"
+        assert (
+            classify_recommendation_type("Clinical correlation is advised")
+            == "clinical_correlation"
+        )
 
     def test_normal_text(self) -> None:
         assert classify_recommendation_type("Normal examination") == "positive"

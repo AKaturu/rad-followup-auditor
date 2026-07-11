@@ -256,7 +256,7 @@ def generate_reports(
 
         reports.append(
             {
-                "report_id": f"SYNTH-{i+1:04d}",
+                "report_id": f"SYNTH-{i + 1:04d}",
                 "report_text": text,
             }
         )

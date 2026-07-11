@@ -25,7 +25,9 @@ def extract_interval(text: str) -> tuple[float | None, str | None]:
                     value = float(match.group(1))
                 except (ValueError, IndexError):
                     continue
-                raw_unit = match.group(2).lower() if match.lastindex and match.lastindex >= 2 else ""
+                raw_unit = (
+                    match.group(2).lower() if match.lastindex and match.lastindex >= 2 else ""
+                )
                 unit = _normalize_unit(raw_unit)
                 return value, unit
         elif pat["label"] == "named_interval":

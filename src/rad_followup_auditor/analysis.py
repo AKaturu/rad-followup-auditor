@@ -25,9 +25,7 @@ def recommendation_status_counts(frame: pd.DataFrame) -> pd.Series:
         return pd.Series(dtype="int64")
     status = frame[COL_HAS_EXPLICIT_RECOMMENDATION].fillna(False).astype(bool)
     labels = status.map({False: "No Recommendation", True: "Has Recommendation"})
-    return labels.value_counts().reindex(
-        ["No Recommendation", "Has Recommendation"], fill_value=0
-    )
+    return labels.value_counts().reindex(["No Recommendation", "Has Recommendation"], fill_value=0)
 
 
 @dataclass
@@ -86,11 +84,7 @@ def compute_summary(extracted: pd.DataFrame) -> pd.DataFrame:
             {
                 "metric": "High-confidence extractions",
                 "value": len(high_conf),
-                "pct": (
-                    round(len(high_conf) / len(with_recs) * 100, 1)
-                    if len(with_recs)
-                    else 0
-                ),
+                "pct": (round(len(high_conf) / len(with_recs) * 100, 1) if len(with_recs) else 0),
             }
         )
 
@@ -111,11 +105,7 @@ def compute_summary(extracted: pd.DataFrame) -> pd.DataFrame:
                     {
                         "metric": f"Urgency: {level}",
                         "value": n_urg,
-                        "pct": (
-                            round(n_urg / len(with_recs) * 100, 1)
-                            if len(with_recs)
-                            else 0
-                        ),
+                        "pct": (round(n_urg / len(with_recs) * 100, 1) if len(with_recs) else 0),
                     }
                 )
 
@@ -125,9 +115,7 @@ def compute_summary(extracted: pd.DataFrame) -> pd.DataFrame:
                 "metric": "With time interval specified",
                 "value": len(with_interval),
                 "pct": (
-                    round(len(with_interval) / len(with_recs) * 100, 1)
-                    if len(with_recs)
-                    else 0
+                    round(len(with_interval) / len(with_recs) * 100, 1) if len(with_recs) else 0
                 ),
             }
         )
@@ -137,11 +125,7 @@ def compute_summary(extracted: pd.DataFrame) -> pd.DataFrame:
             {
                 "metric": "Missing time interval",
                 "value": len(no_interval),
-                "pct": (
-                    round(len(no_interval) / len(with_recs) * 100, 1)
-                    if len(with_recs)
-                    else 0
-                ),
+                "pct": (round(len(no_interval) / len(with_recs) * 100, 1) if len(with_recs) else 0),
             }
         )
 
