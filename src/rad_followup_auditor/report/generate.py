@@ -5,12 +5,12 @@ from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
-from jinja2 import Template
+from jinja2 import Environment
 
 from .. import __version__
 from ..analysis import AnalysisOutput
 
-HTML_TEMPLATE = Template("""<!DOCTYPE html>
+HTML_TEMPLATE = Environment(autoescape=True).from_string("""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -192,12 +192,9 @@ def generate_report(
             pdf_path = output_dir / f"{basename}.pdf"
             from weasyprint import HTML as WeasyPrintHTML
 
-            WeasyPrintHTML(string=html, base_url=str(output_dir)).write_pdf(
-                str(pdf_path)
-            )
+            WeasyPrintHTML(string=html, base_url=str(output_dir)).write_pdf(str(pdf_path))
         except Exception as exc:
             try:
-
                 pdf_path = _fallback_pdf(summary_rows, extractions, output_dir, basename)
             except Exception as exc2:
                 pdf_path = None
@@ -232,7 +229,7 @@ def _fallback_pdf(
         pdf.cell(0, 10, "Extracted Recommendations", new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", "", 8)
         for r in extractions[:100]:
-            line = f"{r.get('report_id','')} | {r.get('finding','-')} | {r.get('recommended_modality','-')} | {r.get('confidence','')}"
+            line = f"{r.get('report_id', '')} | {r.get('finding', '-')} | {r.get('recommended_modality', '-')} | {r.get('confidence', '')}"
             pdf.cell(0, 5, line, new_x="LMARGIN", new_y="NEXT")
 
     pdf_path = output_dir / f"{basename}.pdf"

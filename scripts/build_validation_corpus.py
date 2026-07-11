@@ -113,10 +113,7 @@ def _negated_cases() -> list[CaseTemplate]:
         CaseTemplate(
             category="negated_recommendation",
             finding="",
-            report_text=(
-                "FINDINGS: Stable benign appearing renal cyst. IMPRESSION: "
-                f"{phrase}"
-            ),
+            report_text=(f"FINDINGS: Stable benign appearing renal cyst. IMPRESSION: {phrase}"),
             recommended_modality="",
             interval_value="",
             interval_unit="",

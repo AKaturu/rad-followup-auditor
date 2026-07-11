@@ -32,9 +32,7 @@ def _build_input_schema() -> pa.DataFrameSchema:
         {
             COL_REPORT_ID: pa.Column(str, nullable=False, required=True, coerce=True),
             COL_REPORT_TEXT: pa.Column(str, nullable=False, required=True, coerce=True),
-            COL_STUDY_DATE: pa.Column(
-                "datetime64[ns]", nullable=True, required=False, coerce=True
-            ),
+            COL_STUDY_DATE: pa.Column("datetime64[ns]", nullable=True, required=False, coerce=True),
             COL_MODALITY: pa.Column(str, nullable=True, required=False, coerce=True),
             COL_ACCESSION: pa.Column(str, nullable=True, required=False, coerce=True),
         },

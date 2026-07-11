@@ -233,8 +233,13 @@ class TestExtractAll:
             {
                 "report_id": ["R1"],
                 "report_text": ["Recommend MRI in 3 months."],
+                "study_date": ["2025-01-15"],
                 "modality": ["CT"],
+                "accession": ["ACC-001"],
             }
         )
         result = extract_all(df)
         assert len(result) == 1
+        assert result.loc[0, "study_date"] == "2025-01-15"
+        assert result.loc[0, "modality"] == "CT"
+        assert result.loc[0, "accession"] == "ACC-001"

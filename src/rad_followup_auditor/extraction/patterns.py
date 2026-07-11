@@ -68,24 +68,27 @@ RECOMMENDATION_PATTERNS: list[dict] = [
     },
 ]
 
+DIRECT_NEGATION_PATTERN = re.compile(
+    r"(?:no\s+follow[- ]?up\s+(?:is\s+)?"
+    r"(?:needed|required|necessary|recommended|indicated|warranted)|"
+    r"no\s+(?:(?:follow[- ]?up|further|additional|specific|dedicated)\s+)?"
+    r"(?:imaging|evaluation|study|CT|MRI|ultrasound|US|X-ray|radiograph)"
+    r"(?:\s+follow[- ]?up)?\s+(?:is\s+)?"
+    r"(?:needed|required|necessary|recommended|indicated|warranted)|"
+    r"no\s+(?:further|additional)\s+(?:imaging|studies|evaluation|"
+    r"workup|work[- ]?up|assessment)|"
+    r"not\s+(?:indicated|recommended|required|necessary|needed|warranted|"
+    r"suggested|advised)|"
+    r"no\s+(?:need|requirement|indication)\s+(?:for|of)\s+(?:further|"
+    r"additional|any)\s+(?:imaging|follow[- ]?up|evaluation))",
+    re.IGNORECASE,
+)
+
+
 NEGATION_PATTERNS: list[dict] = [
     {
         "label": "direct_negation",
-        "pattern": re.compile(
-            r"(?:no\s+follow[- ]?up\s+(?:is\s+)?"
-            r"(?:needed|required|necessary|recommended|indicated|warranted)|"
-            r"no\s+(?:(?:follow[- ]?up|further|additional|specific|dedicated)\s+)?"
-            r"(?:imaging|evaluation|study|CT|MRI|ultrasound|US|X-ray|radiograph)"
-            r"(?:\s+follow[- ]?up)?\s+(?:is\s+)?"
-            r"(?:needed|required|necessary|recommended|indicated|warranted)|"
-            r"no\s+(?:further|additional)\s+(?:imaging|studies|evaluation|"
-            r"workup|work[- ]?up|assessment)|"
-            r"not\s+(?:indicated|recommended|required|necessary|needed|warranted|"
-            r"suggested|advised)|"
-            r"no\s+(?:need|requirement|indication)\s+(?:for|of)\s+(?:further|"
-            r"additional|any)\s+(?:imaging|follow[- ]?up|evaluation))",
-            re.IGNORECASE,
-        ),
+        "pattern": DIRECT_NEGATION_PATTERN,
         "weight": 1.0,
     },
     {

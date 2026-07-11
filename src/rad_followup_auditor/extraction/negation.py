@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .patterns import NEGATION_PATTERNS
+from .patterns import DIRECT_NEGATION_PATTERN, NEGATION_PATTERNS
 
 
 @dataclass
@@ -42,19 +42,6 @@ def check_negation(
     )
 
 
-_negation_lead = re.compile(
-    r"(?:no\s+follow[- ]?up\s+(?:is\s+)?"
-    r"(?:needed|required|necessary|recommended|indicated|warranted)|"
-    r"no\s+(?:(?:follow[- ]?up|further|additional|specific|dedicated)\s+)?"
-    r"(?:imaging|evaluation|study|work[- ]?up|assessment|CT|MRI|ultrasound|US|X-ray|radiograph)"
-    r"(?:\s+follow[- ]?up)?\s+(?:is\s+)?"
-    r"(?:needed|required|necessary|recommended|indicated|warranted)|"
-    r"no\s+(?:need|indication)\s+(?:for|of)\s+(?:further|additional|any)\s+"
-    r"(?:imaging|follow[- ]?up|evaluation)|"
-    r"not\s+(?:indicated|recommended|required|necessary|needed|warranted))",
-    re.IGNORECASE,
-)
-
 _clin_corr = re.compile(
     r"(?:clinical correlation|clinical follow[- ]?up|"
     r"correlate clinically|clinically correlate)",
@@ -63,7 +50,7 @@ _clin_corr = re.compile(
 
 
 def classify_recommendation_type(rec_text: str) -> str:
-    if _negation_lead.search(rec_text):
+    if DIRECT_NEGATION_PATTERN.search(rec_text):
         return "negative"
     if _clin_corr.search(rec_text):
         return "clinical_correlation"
