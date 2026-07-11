@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a distribution-metadata contract test to prevent package-version drift.
 ### Added
 
 - Synthetic 300-report validation benchmark corpus.
