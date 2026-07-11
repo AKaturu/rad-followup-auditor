@@ -6,14 +6,14 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from ..analysis import recommendation_status_counts, run_analysis
-from ..config import (
+from rad_followup_auditor.analysis import recommendation_status_counts, run_analysis
+from rad_followup_auditor.config import (
     COL_CONFIDENCE,
     COL_HAS_EXPLICIT_RECOMMENDATION,
     COL_URGENCY,
 )
-from ..data import write_synthetic_csv
-from ..report import generate_report
+from rad_followup_auditor.data import write_synthetic_csv
+from rad_followup_auditor.report import generate_report
 
 st.set_page_config(
     page_title="rad-followup-auditor",

@@ -9,8 +9,14 @@
 - Validation benchmark documentation under `docs/validation/`.
 - JSON extraction, summary, and stats outputs for CLI/dashboard workflows.
 - Custom recommendation regex and false-positive exclude-list support.
+- Streamlit AppTest coverage for the synthetic dashboard workflow.
+- PEP 561 typing metadata and Python 3.13 CI coverage.
 
 ### Improved
+
+- Use installed-package imports in the dashboard and autoescape all HTML report values.
+- Replace blanket mypy import suppression with targeted optional-library overrides.
+- Correct author attribution and modernize SPDX package metadata.
 
 - Finding-context extraction now strips section labels and trailing recommendation phrases.
 

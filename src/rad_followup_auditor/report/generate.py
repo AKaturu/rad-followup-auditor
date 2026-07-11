@@ -5,12 +5,12 @@ from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
-from jinja2 import Template
+from jinja2 import Environment
 
 from .. import __version__
 from ..analysis import AnalysisOutput
 
-HTML_TEMPLATE = Template("""<!DOCTYPE html>
+HTML_TEMPLATE = Environment(autoescape=True).from_string("""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
