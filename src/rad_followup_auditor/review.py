@@ -86,7 +86,8 @@ def cohen_kappa(labels_a: list[str], labels_b: list[str]) -> dict[str, Any]:
     count_b = Counter(labels_b)
     labels = set(count_a) | set(count_b)
     expected = sum((count_a[label] / n) * (count_b[label] / n) for label in labels)
-    kappa = 1.0 if expected == 1.0 and observed == 1.0 else (observed - expected) / (1 - expected)
+    denominator = 1 - expected
+    kappa = None if abs(denominator) < 1e-12 else (observed - expected) / denominator
     return {
         "n": n,
         "observed_agreement": observed,

@@ -19,6 +19,17 @@ from .extraction import extract_all
 from .schemas import validate_input, validate_output
 
 
+def recommendation_status_counts(frame: pd.DataFrame) -> pd.Series:
+    """Return stable, correctly labelled recommendation-status counts."""
+    if COL_HAS_EXPLICIT_RECOMMENDATION not in frame.columns:
+        return pd.Series(dtype="int64")
+    status = frame[COL_HAS_EXPLICIT_RECOMMENDATION].fillna(False).astype(bool)
+    labels = status.map({False: "No Recommendation", True: "Has Recommendation"})
+    return labels.value_counts().reindex(
+        ["No Recommendation", "Has Recommendation"], fill_value=0
+    )
+
+
 @dataclass
 class AnalysisOutput:
     raw: pd.DataFrame

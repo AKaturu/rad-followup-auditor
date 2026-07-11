@@ -44,6 +44,11 @@ class TestClassifyRecommendationType:
     def test_negative(self) -> None:
         assert classify_recommendation_type("No further imaging recommended") == "negative"
 
+    def test_classification_and_detection_share_direct_negations(self) -> None:
+        text = "No requirement for any imaging"
+        assert check_negation(text, 0).is_negated
+        assert classify_recommendation_type(text) == "negative"
+
     def test_clinical_correlation(self) -> None:
         assert classify_recommendation_type("Clinical correlation is advised") == "clinical_correlation"
 

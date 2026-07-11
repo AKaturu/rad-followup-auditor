@@ -7,10 +7,25 @@ import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
-from rad_followup_auditor.analysis import compute_summary, load_and_extract, write_json_outputs
+from rad_followup_auditor.analysis import (
+    compute_summary,
+    load_and_extract,
+    recommendation_status_counts,
+    write_json_outputs,
+)
 from rad_followup_auditor.cli import app
 from rad_followup_auditor.review import cohen_kappa, reviewer_agreement, write_review_template
 from rad_followup_auditor.rules import load_extraction_config
+
+
+def test_recommendation_status_counts_preserve_boolean_labels() -> None:
+    frame = pd.DataFrame({"has_explicit_recommendation": [True, True, False]})
+    counts = recommendation_status_counts(frame)
+
+    assert counts.to_dict() == {
+        "No Recommendation": 1,
+        "Has Recommendation": 2,
+    }
 
 
 def test_write_json_outputs(tmp_path: Path) -> None:
@@ -227,6 +242,13 @@ def test_cohen_kappa_known_example() -> None:
     assert result["observed_agreement"] == 0.75
     assert result["expected_agreement"] == 0.5
     assert result["kappa"] == 0.5
+
+
+def test_cohen_kappa_is_not_estimable_for_single_class_labels() -> None:
+    result = cohen_kappa(["yes", "yes"], ["yes", "yes"])
+    assert result["observed_agreement"] == 1.0
+    assert result["expected_agreement"] == 1.0
+    assert result["kappa"] is None
 
 
 def test_reviewer_agreement_writes_field_metrics(tmp_path: Path) -> None:

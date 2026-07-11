@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from ..analysis import run_analysis
+from ..analysis import recommendation_status_counts, run_analysis
 from ..config import (
     COL_CONFIDENCE,
     COL_HAS_EXPLICIT_RECOMMENDATION,
@@ -74,10 +74,10 @@ def _display_analysis(analysis) -> None:
 
     with col_b:
         if COL_HAS_EXPLICIT_RECOMMENDATION in df.columns:
-            has_rec = df[COL_HAS_EXPLICIT_RECOMMENDATION].value_counts()
+            has_rec = recommendation_status_counts(df)
             fig_rec = px.pie(
                 values=has_rec.values,
-                names=["No Recommendation", "Has Recommendation"],
+                names=has_rec.index,
                 title="Recommendation Status",
                 color_discrete_sequence=["#e2e3e5", "#28a745"],
             )
