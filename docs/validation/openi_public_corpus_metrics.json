@@ -1,0 +1,30 @@
+{
+  "candidate_modality_counts": {
+    "CT": 38,
+    "CTA": 2,
+    "MRI": 1,
+    "Nuclear Medicine": 1,
+    "Ultrasound": 62,
+    "X-ray": 8
+  },
+  "candidate_reports_with_interval": 10,
+  "candidate_reports_with_modality": 112,
+  "claims_boundary": "Unlabeled public-corpus extraction yield; not sensitivity, specificity, or clinical accuracy.",
+  "confidence_counts": {
+    "high": 10,
+    "low": 3789,
+    "medium": 128
+  },
+  "corpus": {
+    "archive_sha256": "8fb6de7eec73d8c3665067ad4bb003ccd57f971ae316d2642e1627ac7268667a",
+    "license": "CC BY-NC-ND 4.0",
+    "name": "Open-i Indiana University Chest X-ray Collection",
+    "source_url": "https://openi.nlm.nih.gov/imgs/collections/NLMCXR_reports.tgz"
+  },
+  "explicit_recommendation_rate": 0.11560988031576266,
+  "reports_classified_as_negated": 12,
+  "reports_flagged_for_review": 3813,
+  "reports_processed": 3927,
+  "reports_with_explicit_recommendation": 454,
+  "review_required_rate": 0.970970206264324
+}
