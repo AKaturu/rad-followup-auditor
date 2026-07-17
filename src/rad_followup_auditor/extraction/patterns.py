@@ -41,27 +41,12 @@ RECOMMENDATION_PATTERNS: list[dict] = [
         "weight": 0.8,
     },
     {
-        "label": "modality_hint",
-        "pattern": re.compile(
-            r"(?:CT|MRI|MR|ultrasound|US|sonogram|mammogram|diagnostic mammogram|"
-            r"PET|PET/CT|X-ray|CXR|radiograph|"
-            r"biopsy|MRCP|MRA|CTA|EEG|EKG|ECG|"
-            r"angiogram|angiography|colonography|"
-            r"nuclear medicine|bone scan|DEXA|DXA|"
-            r"fluoroscopy|low[-\s]?dose CT|contrast[-\s]?enhanced (?:CT|MRI)|"
-            r"dedicated (?:CT|MRI)|chest radiograph|plain film|"
-            r"(?:CT|MR|ultrasound|sonographic)[-\s]?guided)",
-            re.IGNORECASE,
-        ),
-        "weight": 0.7,
-    },
-    {
         "label": "recommendation_verbs",
         "pattern": re.compile(
             r"(?:to exclude|to evaluate|to assess|to characterize|to rule out|"
             r"to confirm|to follow|to monitor|to check|to reassess|"
             r"to document stability|to establish stability|for surveillance|"
-            r"correlate with|correlation with|compared to|comparison with)",
+            r"correlate with|correlation with)",
             re.IGNORECASE,
         ),
         "weight": 0.6,
